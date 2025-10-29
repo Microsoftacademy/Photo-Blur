@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photo Blur Generator</title>
+    <style>
+        /* --- 1. General Styling & White UI --- */
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --background-color: #f4f7f6;
+            --container-bg: #ffffff;
+            --text-color: #333;
+            --border-color: #dee2e6;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            background: var(--container-bg);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        header h1 {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        header p {
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+
+        main {
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        /* --- 2. Controls Styling --- */
+        .controls {
+            flex: 1;
+            min-width: 280px;
+            padding: 2rem;
+            border-right: 1px solid var(--border-color);
+        }
+        
+        @media (max-width: 900px) {
+            .controls {
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+        }
+
+        .control-group {
+            margin-bottom: 2rem;
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            font-size: 1rem;
+        }
+
+        .btn {
+            display: inline-block;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            font-weight: 400;
+            text-align: center;
+            transition: background-color 0.3s ease, transform 0.2s ease; /* Hover Effect */
+        }
+
+        .btn:hover {
+            background-color: #0056b3;
+            transform: translateY(-2px); /* Hover Effect */
+        }
+        
+        .btn:disabled {
+            background-color: #a0c7f0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #upload-input {
+            display: none;
+        }
+
+        /* Slider Styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 5px;
+            outline: none;
+            opacity: 0.7;
+            transition: opacity .2s;
+        }
+        
+        input[type="range"]:hover {
+            opacity: 1; /* Hover Effect */
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        #blur-value {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        /* --- 3. Canvas/Image Area Styling --- */
+        .canvas-container {
+            flex: 3;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f8f9fa;
+            min-height: 400px;
+        }
+
+        #photo-canvas {
+            max-width: 100%;
+            max-height: 70vh;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            cursor: crosshair;
+            border-radius: 4px;
+        }
+
+        .placeholder-text {
+            color: var(--secondary-color);
+            text-align: center;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>My Blur Photo </h1>
+            <p>Upload your photo, drag to select an area, and download your masterpiece!</p>
+        </header>
+
+        <main>
+            <div class="controls">
+                <div class="control-group">
+                    <label for="upload-btn">1. Upload Photo</label>
+                    <input type="file" id="upload-input" accept="image/*">
+                    <button id="upload-btn" class="btn">Choose Image</button>
+                </div>
+
+                <div class="control-group">
+                    <label>2. Select Area to Blur</label>
+                    <p class="instructions" style="font-size: 0.85em; color: var(--secondary-color);">
+                        After uploading, click and drag on the image to create a selection.
+                    </p>
+                </div>
+                
+                <div class="control-group">
+                    <label for="blur-slider">Blur Intensity: <span id="blur-value">10</span>px</label>
+                    <input type="range" id="blur-slider" min="0" max="50" value="10" disabled>
+                </div>
+
+                <div class="control-group">
+                    <label>3. Download Image</label>
+                    <button id="download-btn" class="btn" disabled>Download as JPG</button>
+                </div>
+            </div>
+
+            <div class="canvas-container" id="canvas-wrapper">
+                <canvas id="photo-canvas"></canvas>
+                <div id="placeholder" class="placeholder-text">
+                    <h2>Your image will appear here</h2>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. DOM Element References ---
+            const uploadInput = document.getElementById('upload-input');
+            const uploadBtn = document.getElementById('upload-btn');
+            const blurSlider = document.getElementById('blur-slider');
+            const blurValueSpan = document.getElementById('blur-value');
+            const downloadBtn = document.getElementById('download-btn');
+            const canvas = document.getElementById('photo-canvas');
+            const ctx = canvas.getContext('2d');
+            const placeholder = document.getElementById('placeholder');
+            const canvasWrapper = document.getElementById('canvas-wrapper');
+
+            // --- 2. State Variables ---
+            let originalImage = null;
+            let isDragging = false;
+            let selectionRect = {
+                x: 0,
+                y: 0,
+                w: 0,
+                h: 0
+            };
+            let startX, startY;
+
+            // --- 3. Event Listeners ---
+
+            // Trigger file input when the custom button is clicked
+            uploadBtn.addEventListener('click', () => uploadInput.click());
+            
+            // Handle image upload
+            uploadInput.addEventListener('change', handleImageUpload);
+
+            // Handle blur slider changes
+            blurSlider.addEventListener('input', () => {
+                blurValueSpan.textContent = blurSlider.value;
+                redrawCanvasAndApplyBlur();
+            });
+
+            // Handle download button click
+            downloadBtn.addEventListener('click', downloadImage);
+
+            // Mouse events for selection
+            canvas.addEventListener('mousedown', handleMouseDown);
+            canvas.addEventListener('mousemove', handleMouseMove);
+            canvas.addEventListener('mouseup', handleMouseUp);
+            canvas.addEventListener('mouseout', handleMouseUp); // Stop dragging if mouse leaves canvas
+
+            // --- 4. Core Functions ---
+
+            function handleImageUpload(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    originalImage = new Image();
+                    originalImage.onload = () => {
+                        // Requirement: Download in Ultra HD (original resolution)
+                        // We set the canvas dimensions to match the image's natural dimensions
+                        canvas.width = originalImage.naturalWidth;
+                        canvas.height = originalImage.naturalHeight;
+                        
+                        // Hide placeholder and show canvas
+                        placeholder.style.display = 'none';
+                        canvas.style.display = 'block';
+
+                        // Initial draw
+                        resetSelection();
+                        redrawCanvasAndApplyBlur();
+
+                        // Enable controls
+                        blurSlider.disabled = false;
+                        downloadBtn.disabled = false;
+                    };
+                    originalImage.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function redrawCanvasAndApplyBlur() {
+                if (!originalImage) return;
+
+                // Clear canvas and draw the original image
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(originalImage, 0, 0);
+
+                // Apply blur only if a selection exists
+                if (selectionRect.w > 0 && selectionRect.h > 0) {
+                    const blurAmount = blurSlider.value;
+                    if (blurAmount > 0) {
+                        // Apply the blur filter
+                        ctx.filter = `blur(${blurAmount}px)`;
+                        
+                        // Draw the selected part of the image on top of itself, which applies the filter
+                        ctx.drawImage(
+                            canvas, // source is the canvas itself
+                            selectionRect.x, selectionRect.y, selectionRect.w, selectionRect.h, // source rect
+                            selectionRect.x, selectionRect.y, selectionRect.w, selectionRect.h  // destination rect
+                        );
+
+                        // VERY IMPORTANT: Reset the filter to 'none'
+                        ctx.filter = 'none';
+                    }
+                }
+                
+                // Draw the selection rectangle outline on top of everything
+                drawSelectionRectangle();
+            }
+            
+            function drawSelectionRectangle() {
+                if (selectionRect.w > 0 && selectionRect.h > 0) {
+                    ctx.strokeStyle = 'rgba(0, 123, 255, 0.8)';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([10, 5]); // Dashed line for effect
+                    ctx.strokeRect(selectionRect.x, selectionRect.y, selectionRect.w, selectionRect.h);
+                    ctx.setLineDash([]); // Reset line dash
+                }
+            }
+
+            function getMousePos(evt) {
+                const rect = canvas.getBoundingClientRect();
+                // Scale mouse coordinates to match canvas resolution if display size is different
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                return {
+                    x: (evt.clientX - rect.left) * scaleX,
+                    y: (evt.clientY - rect.top) * scaleY
+                };
+            }
+
+            function handleMouseDown(e) {
+                if (!originalImage) return;
+                isDragging = true;
+                const pos = getMousePos(e);
+                startX = pos.x;
+                startY = pos.y;
+                selectionRect = { x: startX, y: startY, w: 0, h: 0 };
+            }
+
+            function handleMouseMove(e) {
+                if (!isDragging || !originalImage) return;
+                const pos = getMousePos(e);
+                const currentX = pos.x;
+                const currentY = pos.y;
+                
+                selectionRect.x = Math.min(currentX, startX);
+                selectionRect.y = Math.min(currentY, startY);
+                selectionRect.w = Math.abs(currentX - startX);
+                selectionRect.h = Math.abs(currentY - startY);
+
+                redrawCanvasAndApplyBlur();
+            }
+
+            function handleMouseUp() {
+                if(isDragging) {
+                    isDragging = false;
+                    redrawCanvasAndApplyBlur(); // Final draw
+                }
+            }
+            
+            function resetSelection() {
+                selectionRect = { x: 0, y: 0, w: 0, h: 0 };
+            }
+
+            function downloadImage() {
+                if (!originalImage) return;
+                
+                // Temporarily redraw without the selection rectangle for a clean download
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(originalImage, 0, 0);
+                if (selectionRect.w > 0 && selectionRect.h > 0) {
+                    const blurAmount = blurSlider.value;
+                    if (blurAmount > 0) {
+                        ctx.filter = `blur(${blurAmount}px)`;
+                        ctx.drawImage(canvas, selectionRect.x, selectionRect.y, selectionRect.w, selectionRect.h, selectionRect.x, selectionRect.y, selectionRect.w, selectionRect.h);
+                        ctx.filter = 'none';
+                    }
+                }
+
+                // Create a temporary link to trigger the download
+                const link = document.createElement('a');
+                // Requirement: Download as JPG in Ultra HD (max quality)
+                link.href = canvas.toDataURL('image/jpeg', 1.0); // 1.0 is highest quality
+                link.download = 'blurred-photo.jpg';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                // Redraw the canvas with the selection rectangle for the user to see
+                redrawCanvasAndApplyBlur();
+            }
+        });
+    </script>
+</body>
+</html>
